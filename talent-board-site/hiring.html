@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hiring | Aerospace &amp; Remote Sensing Talent Board</title>
+<meta name="description" content="Browse aerospace and remote sensing professionals affected by layoffs who are open to new roles.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <canvas id="space" aria-hidden="true"></canvas>
+
+  <div class="page">
+    <nav class="top wrap" aria-label="Main">
+      <a class="brand" href="index.html">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10.5" ry="3.6" transform="rotate(-20 12 12)"/></svg>
+        <span>Talent Board</span>
+      </a>
+      <div class="tabs">
+        <a href="index.html">Get hired</a>
+        <a href="hiring.html" aria-current="page">Hiring</a>
+      </div>
+    </nav>
+
+    <header>
+      <div class="wrap">
+        <div class="eyebrow">For hiring teams and recruiters</div>
+        <h1>Experienced people, ready for their next mission.</h1>
+        <p class="lede">Aerospace and remote sensing professionals affected by recent layoffs. Every profile has been reviewed by hand. Reach out to anyone who fits your team.</p>
+        <div class="stats">
+          <span class="pill"><b id="count">0</b> people available</span>
+          <span class="pill"><b id="cvCount">0</b> with CV</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <main>
+        <section class="card" aria-labelledby="list-title">
+          <h2 id="list-title">Who is available</h2>
+          <p class="sub">Search by name, company or role.</p>
+          <div class="toolbar">
+            <input id="q" type="search" placeholder="Search..." aria-label="Search">
+            <select id="exp" aria-label="Experience">
+              <option value="">Any experience</option>
+              <option value="0-2">0 to 2 years</option>
+              <option value="3-5">3 to 5 years</option>
+              <option value="6-10">6 to 10 years</option>
+              <option value="11-99">More than 10 years</option>
+            </select>
+            <select id="sort" aria-label="Sort">
+              <option value="new">Newest first</option>
+              <option value="exp">Most experience</option>
+              <option value="name">Name A to Z</option>
+            </select>
+          </div>
+          <div id="resultCount" class="result-count" aria-live="polite"></div>
+          <div id="grid" class="grid"><div class="empty">Loading...</div></div>
+        </section>
+      </main>
+    </div>
+
+    <footer>
+      <div class="wrap">A volunteer-run community page. Information is self-reported. Not affiliated with any company listed. Questions? <a data-contact="Talent board question" href="#">Email the organiser</a>.</div>
+    </footer>
+  </div>
+
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script src="assets/space.js"></script>
+<script>
+  (function () {
+    const $ = TB.$;
+    let people = [];
+    let failed = false;
+
+    function emptyBox(text, link) {
+      const d = document.createElement('div');
+      d.className = 'empty';
+      d.textContent = text;
+      if (link) {
+        const a = document.createElement('a');
+        a.href = link.href; a.textContent = link.text;
+        d.append(document.createElement('br'), a);
+      }
+      return d;
+    }
+
+    function render() {
+      const q = $('q').value.trim().toLowerCase();
+      const exp = $('exp').value;
+      const sort = $('sort').value;
+      const [lo, hi] = exp ? exp.split('-').map(Number) : [0, Infinity];
+
+      let list = people.filter(p =>
+        (!q || [p.name, p.company, p.role].some(v => String(v).toLowerCase().includes(q))) &&
+        p.years >= lo && (exp ? p.years < hi + 1 : true));
+
+      if (sort === 'exp') list.sort((a, b) => b.years - a.years);
+      else if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+      else list.sort((a, b) => String(b.added).localeCompare(String(a.added)));
+
+      const grid = $('grid');
+      grid.replaceChildren();
+      $('resultCount').textContent = people.length && (q || exp) ? 'Showing ' + list.length + ' of ' + people.length : '';
+
+      if (failed) { grid.append(emptyBox('The list could not be loaded right now. Please try again later.')); return; }
+      if (!people.length) { grid.append(emptyBox('No one is listed yet.', { href: 'index.html', text: 'Affected by a layoff? Add yourself' })); return; }
+      if (!list.length) { grid.append(emptyBox('No matches. Try a different search or filter.')); return; }
+
+      for (const p of list) {
+        const el = document.createElement('article');
+        el.className = 'person';
+        const n = document.createElement('div'); n.className = 'n'; n.textContent = p.name;
+        const r = document.createElement('div'); r.className = 'r'; r.textContent = p.role;
+        const m = document.createElement('div'); m.className = 'meta';
+        const c = document.createElement('span'); c.textContent = 'ex ' + p.company;
+        const y = document.createElement('span'); y.textContent = p.years + (p.years === 1 ? ' yr' : ' yrs');
+        m.append(c, y);
+        el.append(n, r, m);
+        if (p.cvUrl && /^https:\/\/drive\.google\.com\//.test(p.cvUrl)) {
+          const a = document.createElement('a');
+          a.className = 'cv'; a.href = p.cvUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
+          a.textContent = 'View CV ↗';
+          el.append(a);
+        }
+        grid.append(el);
+      }
+    }
+
+    ['input', 'change'].forEach(ev => {
+      $('q').addEventListener(ev, render);
+      $('exp').addEventListener(ev, render);
+      $('sort').addEventListener(ev, render);
+    });
+
+    TB.listPeople().then(list => {
+      failed = list === null;
+      people = list || [];
+      $('count').textContent = people.length;
+      $('cvCount').textContent = people.filter(p => p.cvUrl).length;
+      render();
+    });
+  })();
+</script>
+</body>
+</html>
